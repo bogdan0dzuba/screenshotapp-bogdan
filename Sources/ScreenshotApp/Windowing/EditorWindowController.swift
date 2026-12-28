@@ -4,6 +4,7 @@ import SwiftUI
 
 @MainActor
 final class EditorWindowController: NSObject, NSWindowDelegate {
+    var openCount: Int { windows.count }
     private var windows: [UUID: NSWindow] = [:]
     private var sessions: [UUID: EditorSession] = [:]
     private var models: [UUID: AppModel] = [:]

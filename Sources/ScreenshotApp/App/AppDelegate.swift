@@ -1,7 +1,9 @@
 import AppKit
+import ScreenshotCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let recorder = MemoryRecorder()
     let model = AppModel()
     let updateService = UpdateService()
     let launchAtLoginService = LaunchAtLoginService()
@@ -37,6 +39,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.regionSelectionController = RegionSelectionController(captureFeedback: model.captureFeedback)
         model.scrollCaptureController = ScrollCaptureController()
         model.start()
+        recorder.update(model.memoryActivity)
+        recorder.start()
+        Task { @MainActor [weak model, recorder] in
+            while let model, !Task.isCancelled {
+                var state = model.memoryActivity
+                state.cacheBytes = await CaptureImageLoader.cacheBytes()
+                recorder.update(state)
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+            }
+        }
         installStatusMenu()
         updateService.startUpdaterAndCheckAtLaunch()
     }
@@ -56,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for (title, action) in [
             ("Снимок области", #selector(captureAreaFromMenu)),
             ("Показать полку", #selector(revealShelfFromMenu)),
+            ("Диагностика памяти…", #selector(openDiagnostics)),
             ("Настройки…", #selector(showSettings)),
             ("Завершить \(AppIdentity.displayName)", #selector(quitFromMenu)),
         ] {
@@ -65,6 +78,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         item.menu = menu
         statusItem = item
+    }
+
+    @objc private func openDiagnostics() {
+        if !NSWorkspace.shared.open(MemoryRecorder.directory) { NSSound.beep() }
     }
 
     @objc private func captureAreaFromMenu() { model.capture(.area) }

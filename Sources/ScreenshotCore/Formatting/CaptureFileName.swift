@@ -21,11 +21,13 @@ public enum CaptureFileName {
 
     public static func availableStem(baseStem: String, occupiedStems: Set<String>) -> String {
         guard occupiedStems.contains(baseStem) else { return baseStem }
+        // Keep unnamed duplicates within the existing managed-file grammar.
+        let prefix = baseStem.contains(" - ") ? baseStem : baseStem + " - Снимок"
         var suffix = 2
-        while occupiedStems.contains("\(baseStem) (\(suffix))") {
+        while occupiedStems.contains("\(prefix) (\(suffix))") {
             suffix += 1
         }
-        return "\(baseStem) (\(suffix))"
+        return "\(prefix) (\(suffix))"
     }
 
     private static func sanitizedApplicationName(_ value: String?) -> String? {
