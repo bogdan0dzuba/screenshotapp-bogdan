@@ -49,6 +49,20 @@ final class AppModel: ObservableObject {
     private var pendingScrollCaptureSequence: UInt64?
     private var captureActivity = CaptureActivityState()
     private var pendingCaptureResults: [PendingCaptureResult] = []
+    var memoryActivity: MemoryRecorder.Activity {
+        var state = MemoryRecorder.Activity()
+        state.history = history.items.count
+        state.windows = NSApp.windows.count
+        state.editors = editorController?.openCount ?? 0
+        state.pins = pinnedController?.openCount ?? 0
+        state.captures = nextCaptureSequence
+        state.pending = pendingCaptureResults.count
+        state.selecting = regionSelectionController?.hasPendingSelection == true
+        state.scrolling = pendingScrollCaptureID != nil
+        state.busy = isBusy
+        return state
+    }
+
     private var nextCaptureSequence: UInt64 = 0
     private var latestPresentedCaptureSequence: UInt64 = 0
     private var activeAreaCaptureTask: Task<Void, Error>?

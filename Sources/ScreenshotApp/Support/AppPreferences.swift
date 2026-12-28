@@ -53,8 +53,9 @@ final class AppPreferences: ObservableObject {
     }
     @Published var maximumCount: Int {
         didSet {
-            maximumCount = min(max(1, maximumCount), HistoryRetentionPolicy.maximumCaptures)
-            defaults.set(maximumCount, forKey: Key.maximumCount)
+            let bounded = min(max(1, maximumCount), HistoryRetentionPolicy.maximumCaptures)
+            if maximumCount != bounded { maximumCount = bounded }
+            defaults.set(bounded, forKey: Key.maximumCount)
         }
     }
     @Published var maximumAgeDays: Int { didSet { defaults.set(maximumAgeDays, forKey: Key.maximumAgeDays) } }

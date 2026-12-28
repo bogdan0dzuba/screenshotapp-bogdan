@@ -13,6 +13,12 @@ struct LiquidGlassPreferencesChecks {
         defaults.set(0.30, forKey: "expandedShelfTransparency")
         defaults.set(true, forKey: "trueLiquidGlass")
         let migrated = AppPreferences(defaults: defaults)
+        for limit in [20, 20, 1, 0, 7, 21, Int.max] {
+            migrated.maximumCount = limit
+            let expected = min(HistoryRetentionPolicy.maximumCaptures, max(1, limit))
+            precondition(migrated.maximumCount == expected)
+            precondition(AppPreferences(defaults: defaults).maximumCount == expected)
+        }
         precondition(abs(migrated.collapsedShelfTransparency - 0.4) < 0.000001)
         precondition(migrated.expandedShelfTransparency == 1, "Old 30% becomes new 100%")
         let reloaded = AppPreferences(defaults: defaults)

@@ -4,6 +4,7 @@ import SwiftUI
 
 @MainActor
 final class PinnedImageController: NSObject, NSWindowDelegate {
+    var openCount: Int { windows.count }
     private var windows: [NSWindow] = []
 
     func pin(item: CaptureItem) {

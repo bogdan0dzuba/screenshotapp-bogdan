@@ -13,6 +13,8 @@ private struct CaptureImageCacheKey: Hashable, Sendable {
 private actor CaptureImageDecodeQueue {
     private var cached = DecodedImageCache<CaptureImageCacheKey>()
 
+    var bytes: Int { cached.residentBytes }
+
     func decode(url: URL, maximumPixelSize: Int?, revision: Int) -> CGImage? {
         guard !Task.isCancelled else { return nil }
         let key = CaptureImageCacheKey(
@@ -52,6 +54,8 @@ private let captureImageDecodeQueue = CaptureImageDecodeQueue()
 
 @MainActor
 final class CaptureImageLoader: ObservableObject {
+    static func cacheBytes() async -> Int { await captureImageDecodeQueue.bytes }
+
     @Published private(set) var image: NSImage?
 
     private var requestState = ImageLoadRequestState()

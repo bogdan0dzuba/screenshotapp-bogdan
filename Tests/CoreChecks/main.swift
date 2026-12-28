@@ -2204,7 +2204,42 @@ private func checkCaptureTimestampFormatting() throws {
     )
 }
 
+private func checkMemoryReports() throws {
+    let fm = FileManager.default
+    let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? fm.removeItem(at: folder) }
+    var state = MemoryRecorder.Activity()
+    state.history = 20
+    let idle = MemoryRecorder(folder: folder, step: .max)
+    idle.update(state)
+    idle.checkNow()
+    let baseline = folder.appendingPathComponent("baseline.json")
+    let data = try Data(contentsOf: baseline)
+    let report = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+    let sample = (report?["samples"] as? [[String: Any]])?.first
+    try expect((sample?["footprint"] as? Int ?? 0) > 0, "physical memory is sampled")
+    try expect((sample?["activity"] as? [String: Any])?["history"] as? Int == 20, "activity is recorded")
+    try expect((report?["regions"] as? [String: Any])?.isEmpty == false, "VM groups are recorded")
+    for _ in 0..<15 { MemoryRecorder(folder: folder, step: 1).checkNow() }
+    let names = try fm.contentsOfDirectory(atPath: folder.path)
+    try expect(names.count == 14 && names.contains("highest.json"), "bounded rotation with protected peak")
+    let unchanged = try Data(contentsOf: baseline)
+    try expect(data == unchanged, "incidents do not replace the baseline")
+}
+
 private func checkCaptureFileNames() throws {
+    let base = "21 июля, 10.32"
+    var occupied = Set<String>()
+    for _ in 0..<120 {
+        let stem = CaptureFileName.availableStem(baseStem: base, occupiedStems: occupied)
+        try expect(!occupied.contains(stem), "each capture has a free name")
+        occupied.insert(stem)
+        for suffix in [".png", ".source.png", ".project.json"] {
+            let url = URL(fileURLWithPath: "/tmp/" + stem + suffix)
+            try expect(CaptureFileClassifier.isManagedCaptureFile(url), "unnamed duplicates remain manageable")
+        }
+    }
+
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!
     let date = calendar.date(from: DateComponents(
@@ -2510,6 +2545,7 @@ do {
     try checkScreenshotTransferPayloads()
     try checkShelfCopyShortcuts()
     try checkCaptureTimestampFormatting()
+    try checkMemoryReports()
     try checkCaptureFileNames()
     try checkHistoryRetentionPolicy()
     try checkManagedCaptureFiles()
